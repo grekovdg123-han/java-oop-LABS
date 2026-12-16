@@ -1,0 +1,183 @@
+ЛР 04 Списки, множества и словари
+Запуск → Lab04Main.java
+После имени файла — номера строк.
+Главный класс com.mycompany.Lab04Main
+В pom.xml указан лишний пакет lab04.
+Задание на паре
+
+────────────────────────────────────
+1. Создать List<Book> с 10 книгами.
+Выполнить:
+- сортировку по году (Collections.sort +
+  Comparator);
+- сортировку по автору;
+- фильтрацию (книги после 2000 года).
+
+→ List хранит порядок и допускает повторы.
+  Создаю 10 записей. Сортирую отдельные
+  копии по адресу, площади и цене.
+  Comparator задаёт поле сравнения.
+
+Lab04Main.java  ·  17-18, 32-33, 38, 43,
+64
+  List<Apartment> apartments = Arrays
+    .asList(
+    new Apartment(1, "ул. Ленина, 1", 45
+    .0, 1, 5_000_000),
+  …
+  List<Apartment> byAddress = new
+    ArrayList<>(apartments);
+  byAddress.sort(Comparator.comparing(
+    Apartment::getAddress));
+  …
+  byArea.sort(Comparator.comparingDouble(
+    Apartment::getArea));
+  …
+  byPrice.sort(Comparator.comparingDouble(
+    Apartment::getPrice));
+  …
+  .filter(apartment -> apartment.getArea()
+    > 50)
+
+────────────────────────────────────
+2. Создать Set<Book> — проверить, что
+дубликаты не добавляются (переопределить
+equals() и hashCode()).
+
+→ В HashSet повтор не добавится. hashCode
+  сужает поиск, equals проверяет
+  совпадение всех пяти полей. Первая и
+  пятая записи одинаковы.
+
+Apartment.java  ·  38-42, 46-47
+  return id == apartment.id &&
+     Double.compare(apartment.area, area)
+    == 0 &&
+     rooms == apartment.rooms &&
+     Double.compare(apartment.price,
+    price) == 0 &&
+     Objects.equals(address, apartment
+    .address);
+  …
+  public int hashCode() {
+    return Objects.hash(id, address, area,
+    rooms, price);
+
+Lab04Main.java  ·  47
+  Set<Apartment> uniqueApartments = new
+    HashSet<>(apartments);
+
+────────────────────────────────────
+3. Создать Map<String, List<Book>> —
+группировка книг по автору.
+
+→ Map связывает ключ со значением. У меня
+  ключ — число комнат, значение — список
+  квартир. Например, по ключу 2 получаю
+  все двухкомнатные.
+
+Lab04Main.java  ·  53-54, 57-59
+  Map<Integer, List<Apartment>> byRooms =
+    apartments.stream()
+    .collect(Collectors.groupingBy(
+    Apartment::getRooms));
+  …
+  byRooms.forEach((rooms, list) -> {
+    System.out.println(rooms + " комн.:");
+    list.forEach(apartment -> System.out
+    .println("  " + apartment));
+
+────────────────────────────────────
+4. Использовать Stream API: filter(),
+map(),
+collect(Collectors.groupingBy(...)),
+sorted().
+
+→ stream открывает обработку списка.
+  filter оставляет площадь строго больше
+  50, collect собирает результат. Для
+  группировки есть groupingBy. В коде нет
+  map() и sorted(). Сортирую через
+  List.sort().
+
+Lab04Main.java  ·  63-65, 53-54, 38
+  List<Apartment> largeApartments =
+    apartments.stream()
+    .filter(apartment -> apartment
+    .getArea() > 50)
+    .collect(Collectors.toList());
+  …
+  Map<Integer, List<Apartment>> byRooms =
+    apartments.stream()
+    .collect(Collectors.groupingBy(
+    Apartment::getRooms));
+  …
+  byArea.sort(Comparator.comparingDouble(
+    Apartment::getArea));
+
+────────────────────────────────────
+5. Замерить время выполнения операции
+поиска в ArrayList и HashSet для 100 000
+элементов.
+
+→ contains проверяет, есть ли объект.
+  Список идёт по элементам, HashSet ищет
+  по хешу. Засекаю время до и после. К 100
+  000 записям добавлен сам объект поиска,
+  итого 100 001.
+
+Lab04Main.java  ·  88, 99-100, 102-108
+  for (int i = 0; i < 100_000; i++) {
+  …
+  bigList.add(target);
+  bigSet.add(target);
+  …
+  long listStart = System.nanoTime();
+  boolean foundInList = bigList.contains(
+    target);
+  long listTime = System.nanoTime() -
+    listStart;
+  long setStart = System.nanoTime();
+  boolean foundInSet = bigSet.contains(
+    target);
+  long setTime = System.nanoTime() -
+    setStart;
+
+────────────────────────────────────
+Вариант 5. Класс «Квартира»
+Поля: id, address, area, rooms, price.
+Сортировка: по адресу, по площади, по
+цене.
+Группировка: по количеству комнат.
+Фильтрация: квартиры с площадью > 50 м².
+Агрегация: средняя цена по количеству
+комнат.
+
+→ Группирую по комнатам и внутри каждой
+  группы считаю среднюю цену. Беру
+  исходный список, поэтому повторная
+  однокомнатная тоже участвует.
+
+Apartment.java  ·  8-12
+  private long id;
+  private String address;
+  private double area;
+  private int rooms;
+  private double price;
+
+Lab04Main.java  ·  71-75
+  Map<Integer, Double> averagePriceByRooms
+    = apartments.stream()
+    .collect(Collectors.groupingBy(
+      Apartment::getRooms,
+      Collectors.averagingDouble(
+    Apartment::getPrice)
+    ));
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• List → 10 записей. Set → 9 уникальных.
+• Map → 4 группы по комнатам.
+• Больше 50 м² → 6 квартир.
+• Среднее за однушку → 4 625 000 руб.
+• Поиск → оба нашли. Время меняется.

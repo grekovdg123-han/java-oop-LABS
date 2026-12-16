@@ -1,0 +1,191 @@
+ЛР 08 JSON и XML
+Запуск → Lab08Main.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Подключить Jackson:
+- Добавить зависимости в Maven/Gradle.
+- Разобрать основные аннотации.
+
+→ Jackson переводит объекты в текст и
+  обратно. В Maven добавляю поддержку
+  JSON, XML и дат Java.
+
+pom.xml  ·  26, 31, 36
+  <artifactId>jackson-databind<
+    /artifactId>
+  …
+  <artifactId>jackson-dataformat-xml<
+    /artifactId>
+  …
+  <artifactId>jackson-datatype-jsr310<
+    /artifactId>
+
+────────────────────────────────────
+2. Создать POJO-класс Book с аннотациями:
+- @JsonProperty для всех полей.
+- @JsonIgnore для одного поля (например,
+  internalId).
+- @JsonFormat для поля addedDate.
+
+→ POJO — обычный класс с полями. Аннотация
+  над полем подсказывает Jackson его имя,
+  формат или запрет на запись. Скрываю
+  служебную заметку.
+
+Apartment.java  ·  15-16, 21-25
+  @JsonProperty("area")
+  private double area;
+  …
+  @JsonProperty("listedDate")
+  @JsonFormat(pattern = "yyyy-MM-dd")
+  private LocalDate listedDate;
+  @JsonIgnore
+  private String internalNote;
+
+────────────────────────────────────
+3. Прочитать JSON-файл:
+- Чтение массива объектов в List<Book>.
+- Вывод статистики.
+
+→ Из JSON восстанавливаю список квартир.
+  TypeReference объясняет, что внутри
+  списка именно Apartment. Потом считаю
+  записи. В программе сначала создаю файл
+  из пункта 4.
+
+Lab08Main.java  ·  31-32, 47
+  List<Apartment> fromJson = jsonMapper
+    .readValue(json.toFile(),
+    new TypeReference<List<Apartment>>() {
+    });
+  …
+  System.out.println("Прочитано из JSON: "
+    + fromJson.size());
+
+────────────────────────────────────
+4. Сериализовать список в JSON:
+- Запись в файл с красивым
+  форматированием.
+
+→ Сериализация — превращаю список объектов
+  в текст JSON. Включаю отступы для чтения
+  и записываю файл.
+
+Lab08Main.java  ·  27-30
+  ObjectMapper jsonMapper = new
+    ObjectMapper();
+  jsonMapper.registerModule(new
+    JavaTimeModule());
+  jsonMapper.enable(SerializationFeature
+    .INDENT_OUTPUT);
+  jsonMapper.writeValue(json.toFile(),
+    apartments);
+
+────────────────────────────────────
+5. Реализовать конвертер CSV → JSON:
+- На вход — CSV-файл (из лабораторной №7).
+- На выход — JSON-файл.
+- Это первый простой ETL-пайплайн.
+
+→ Забираю корректные строки из ЛР 7. Метод
+  map превращает каждую запись CSV в
+  Apartment. Полученный список передаю
+  Jackson.
+
+ApartmentCsvService.java  ·  35-36
+  while ((line = reader.readLine()) !=
+    null) {
+    processLine(line, result, ids);
+
+Lab08Main.java  ·  23-25, 30
+  ApartmentCsvService.Result parsed = new
+    ApartmentCsvService().read(csv);
+  List<Apartment> apartments = parsed
+    .getApartments().stream()
+    .map(Lab08Main::toApartment).toList();
+  …
+  jsonMapper.writeValue(json.toFile(),
+    apartments);
+
+────────────────────────────────────
+6. Реализовать чтение из XML:
+- Использовать Jackson XmlMapper.
+- Прочитать тот же набор данных из XML.
+
+→ Для XML нужен один общий корень
+  apartments. Внутри идут элементы
+  apartment. Записываю список в обёртке и
+  читаю обратно.
+
+ApartmentList.java  ·  9, 12
+  @JacksonXmlRootElement(localName =
+    "apartments")
+  …
+  @JacksonXmlProperty(localName =
+    "apartment")
+
+Lab08Main.java  ·  34, 37-38
+  XmlMapper xmlMapper = new XmlMapper();
+  …
+  xmlMapper.writeValue(xml.toFile(), new
+    ApartmentList(apartments));
+  ApartmentList fromXml = xmlMapper
+    .readValue(xml.toFile(), ApartmentList
+    .class);
+
+────────────────────────────────────
+7. Добавить аннотации для дат:
+- Формат yyyy-MM-dd.
+- Поле addedDate с текущей датой.
+
+→ В CSV даты нет. Беру дату запуска и
+  записываю её в listedDate.
+  JavaTimeModule помогает читать и писать
+  дату, JsonFormat задаёт вид.
+
+Lab08Main.java  ·  57, 28
+  source.price(), LocalDate.now());
+  …
+  jsonMapper.registerModule(new
+    JavaTimeModule());
+
+Apartment.java  ·  22-23
+  @JsonFormat(pattern = "yyyy-MM-dd")
+  private LocalDate listedDate;
+
+────────────────────────────────────
+Вариант 5. Пользователи (User)
+Поля: id, username, email, password, role,
+createdAt, lastLogin
+Аннотации:
+- @JsonProperty для всех полей
+- @JsonFormat для дат (yyyy-MM-dd)
+- @JsonIgnore для password
+
+→ Аналог скрытого пароля — internalNote.
+  Заполняю заметку перед записью. После
+  чтения проверяю, что она не вернулась. У
+  квартиры одна дата вместо двух дат
+  пользователя.
+
+Lab08Main.java  ·  58, 42-44
+  apartment.setInternalNote(
+    "Для внутренней проверки");
+  …
+  if (fromJson.stream().anyMatch(a -> a
+    .getInternalNote() != null)
+      || fromXml.getApartments().stream()
+    .anyMatch(a -> a.getInternalNote() !=
+    null))
+    throw new IllegalStateException(
+    "Служебное поле попало в выгрузку");
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• CSV → 50 квартир → JSON и XML.
+• writeValue → запись. readValue → чтение.
+• В каждом файле 50. Больше 50 м² → 28.
+• internalNote нет. Дата — день запуска.
+• Файлы → target/apartments.json и XML.

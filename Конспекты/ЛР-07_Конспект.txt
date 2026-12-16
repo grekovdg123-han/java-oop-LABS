@@ -1,0 +1,198 @@
+ЛР 07 Чтение и очистка CSV
+Запуск → Lab07Main.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Подготовить CSV-файл books.csv с 50+
+строками:
+- Поля:
+  id,title,author,year,isbn,publisher.
+- Включить строки с кавычками (например,
+  названия с запятыми).
+- Включить строки с ошибками (недостаточно
+  полей, нечисловой год, пустой isbn).
+
+→ CSV — таблица в текстовом файле. Одна
+  строка — квартира. Адрес беру в кавычки,
+  чтобы запятая внутри осталась частью
+  адреса.
+
+apartments.csv  ·  1-2
+  id,address,area,rooms,price
+  1,"ул. Учебная, д. 1",42.5,2,3125000
+
+Lab07Main.java  ·  9
+  Path input = Path.of("src", "main",
+    "resources", "apartments.csv");
+
+────────────────────────────────────
+2. Написать парсер CSV:
+- Чтение через BufferedReader построчно.
+- Разбиение строки с учётом кавычек (поля,
+  содержащие запятые внутри кавычек).
+- Создание объектов Book из каждой строки.
+
+→ Читаю построчно. Парсер делит строку на
+  поля. Пока открыты кавычки, запятая
+  остаётся в адресе. Из пяти полей собираю
+  квартиру.
+
+ApartmentCsvService.java  ·  35-36, 68
+  while ((line = reader.readLine()) !=
+    null) {
+    processLine(line, result, ids);
+  …
+  List<String> fields = CsvParser
+    .parseLine(line);
+
+CsvParser.java  ·  19-22
+      quoted = !quoted;
+    }
+  } else if (ch == ',' && !quoted) {
+    fields.add(field.toString());
+
+ApartmentCsvService.java  ·  78
+  return new ApartmentCsv(id, address,
+    area, rooms, price);
+
+────────────────────────────────────
+3. Обработать некорректные строки:
+- Недостаточно полей.
+- Нечисловой год.
+- Пустой isbn.
+- Дубликаты по ISBN.
+
+→ Проверяю поля и числа. Вместо ISBN беру
+  id. Set хранит уникальные номера. Если
+  add вернул false, первый объект уже
+  есть. Плохую строку пропускаю.
+
+ApartmentCsvService.java  ·  69, 56-62
+  if (fields.size() != 5) throw new
+    IllegalArgumentException(
+    "Ожидалось 5 полей");
+  …
+    if (ids.add(apartment.id())) {
+      result.apartments.add(apartment);
+    } else {
+      result.duplicates++;
+    }
+  } catch (IllegalArgumentException e) {
+    result.invalid++;
+
+────────────────────────────────────
+4. Вывести статистику:
+- Всего строк в файле.
+- Успешно прочитано.
+- Пропущено с ошибками.
+- Дубликатов по ISBN.
+
+→ Считаю строки без заголовка. Отдельно
+  показываю принятые квартиры, ошибки и
+  повторы. Проверка суммы даёт 50 + 5 + 1
+  = 56.
+
+Lab07Main.java  ·  18-21
+  System.out.println("Всего строк: " +
+    result.getTotal());
+  System.out.println("Успешно: " + result
+    .getApartments().size());
+  System.out.println("Ошибок: " + result
+    .getInvalid());
+  System.out.println("Дубликатов id: " +
+    result.getDuplicates());
+
+────────────────────────────────────
+5. Реализовать то же самое через
+Files.readAllLines() + Stream API:
+- Сравнить читаемость кода.
+
+→ Второй способ короче, но держит файл
+  целиком в памяти. skip пропускает
+  заголовок. Обрабатываю строки по порядку
+  тем же методом, сверяю список и
+  счётчики.
+
+ApartmentCsvService.java  ·  44, 48
+  List<String> lines = Files.readAllLines(
+    file, StandardCharsets.UTF_8);
+  …
+  lines.stream().skip(1).forEachOrdered(
+    line -> processLine(line, result,
+    ids));
+
+Lab07Main.java  ·  27-31
+  ApartmentCsvService.Result stream =
+    service.readWithStream(input);
+  if (!result.getApartments().equals(
+    stream.getApartments())
+      || result.getTotal() != stream
+    .getTotal()
+      || result.getInvalid() != stream
+    .getInvalid()
+      || result.getDuplicates() != stream
+    .getDuplicates()) {
+
+────────────────────────────────────
+6. Записать результат в новый CSV-файл
+books_clean.csv:
+- Только успешно прочитанные книги.
+- Сохранить заголовок.
+
+→ Пишу заголовок и только принятые
+  квартиры. escape оборачивает адрес с
+  запятой в кавычки для повторного чтения.
+
+Lab07Main.java  ·  10, 15
+  Path output = Path.of("target",
+    "apartments_clean.csv");
+  …
+  service.writeClean(output, result
+    .getApartments());
+
+ApartmentCsvService.java  ·  83, 86-87
+  writer.write(HEADER);
+  …
+  writer.write(apartment.id() + "," +
+    CsvParser.escape(apartment.address())
+    + ","
+    + apartment.area() + "," + apartment
+    .rooms() + "," + apartment.price());
+
+CsvParser.java  ·  34-35
+  if (value.contains(",") || value
+    .contains(
+    "\"") || value.contains("\n"))
+    return "\"" + value.replace("\"",
+    "\"\"") + "\"";
+
+────────────────────────────────────
+Вариант 5. Пользователи
+Структура:
+id,username,email,password,role,createdAt
+Валидация: email содержит @, password
+длина ≥ 8, role не пустой
+Дополнительно: маскировка пароля при
+записи
+
+→ Вместо логина и пароля — данные
+  квартиры. В модели нет пароля, поэтому
+  его маскировка не реализована. Проверяю
+  адрес, площадь, комнаты и цену.
+
+ApartmentCsvService.java  ·  75-77
+  if (id <= 0 || address.isBlank() ||
+    !Double.isFinite(area) || area <= 0
+      || rooms < 1 || rooms > 10 ||
+    !Double.isFinite(price) || price <= 0)
+    throw new IllegalArgumentException(
+    "Некорректные данные квартиры");
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• 56 строк → 5 ошибок → 1 повтор → 50.
+• Площадь больше 50 м² → 28 квартир.
+• Парсер → кавычки. Set → повторы.
+• Оба способа дали один список.
+• Итог → target/apartments_clean.csv.

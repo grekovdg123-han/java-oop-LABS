@@ -1,0 +1,206 @@
+ЛР 03 Наследование и полиморфизм
+Запуск → Lab03Main.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Создать базовый класс Employee:
+- Поля: name (String), department
+  (String), salary (double).
+- Метод calculateBonus() — возвращает 5%
+  от salary.
+- Переопределить toString().
+
+→ В моей теме общий класс — квартира. Он
+  хранит адрес, площадь и базовую цену.
+  abstract означает, что саму Apartment
+  создать нельзя. Формулу цены задают
+  потомки.
+
+Apartment.java  ·  3-6, 18, 20-22
+  public abstract class Apartment {
+    protected String address;
+    protected double area;
+    protected double basePrice;
+  …
+  public abstract double
+    calculateFinalPrice();
+  …
+  @Override
+  public String toString() {
+    return address + " (" + area +
+    " м²), базовая цена: " + basePrice +
+    " руб.";
+
+────────────────────────────────────
+2. Создать подкласс Manager:
+- Дополнительное поле: subordinatesCount
+  (int).
+- Переопределить calculateBonus() — бонус
+  15%.
+- Переопределить toString().
+
+→ Первый потомок — новостройка. extends
+  означает наследование. super передаёт
+  общие поля родителю. Есть парковка —
+  добавляю 500 тысяч. Описание формирую в
+  generateReport.
+
+NewBuildingApartment.java  ·  3-4, 7-8,
+11-13
+  public class NewBuildingApartment
+    extends Apartment implements
+    Advertizable {
+    private boolean hasParking;
+  …
+  super(address, area, basePrice);
+  this.hasParking = hasParking;
+  …
+  @Override
+  public double calculateFinalPrice() {
+    return hasParking ? basePrice + 500000
+    : basePrice;
+
+────────────────────────────────────
+3. Создать подкласс Developer:
+- Дополнительные поля: programmingLanguage
+  (String), techBonus (double).
+- Переопределить calculateBonus() — бонус
+  10% + techBonus.
+- Переопределить toString().
+
+→ Второй потомок — вторичка. Если нужен
+  ремонт, оставляю 90% цены. Иначе беру
+  всю сумму. @Override показывает, что
+  задаю свою версию метода родителя.
+
+SecondaryApartment.java  ·  3-4, 11-13
+  public class SecondaryApartment extends
+    Apartment implements Advertizable {
+    private boolean needsRenovation;
+  …
+  @Override
+  public double calculateFinalPrice() {
+    return needsRenovation ? basePrice * 0
+    .9 : basePrice;
+
+────────────────────────────────────
+4. В main() создать массив Employee[] из 5
+объектов разных типов. В цикле вызвать
+calculateBonus() и вывести результат —
+убедиться, что работает полиморфизм.
+
+→ В одном массиве разные квартиры. Вызов
+  один, формулу Java выбирает по реальному
+  типу объекта. Это полиморфизм. В коде
+  три объекта из требуемых пяти.
+
+Lab03Main.java  ·  11-15, 17-19
+  Apartment[] apartments = {
+    new NewBuildingApartment(
+    "ЖК Солнечный", 65.5, 8000000, true),
+    new SecondaryApartment(
+    "ул. Ленина, д. 1", 45.0, 5000000,
+    true),
+    new SecondaryApartment(
+    "пр. Мира, д. 10", 80.0, 12000000,
+    false)
+  };
+  …
+  for (Apartment apt : apartments) {
+    System.out.println("Адрес: " + apt
+    .getAddress() +
+      ", Итоговая цена: " + apt
+    .calculateFinalPrice() + " руб.");
+
+────────────────────────────────────
+5. Добавить интерфейс Reportable с методом
+generateReport(). Реализовать его в
+Manager (отчёт: список подчинённых —
+заглушка) и Developer (отчёт: список
+завершённых задач — заглушка).
+
+→ Интерфейс задаёт общее действие —
+  сделать объявление. implements означает,
+  что класс его выполняет. В каждом
+  объявлении свой текст, общую часть беру
+  через super.toString().
+
+Advertizable.java  ·  3-4
+  public interface Advertizable {
+    String generateReport();
+
+NewBuildingApartment.java  ·  17-19
+  public String generateReport() {
+    return "НОВОСТРОЙКА: " + super
+    .toString() +
+      ". Парковка: " + (hasParking ?
+    "Есть" : "Нет") +
+
+SecondaryApartment.java  ·  17-19
+  public String generateReport() {
+    return "ВТОРИЧКА: " + super.toString()
+    +
+      ". Требует ремонта: " + (
+    needsRenovation ? "Да (скидка 10%)" :
+    "Нет") +
+
+────────────────────────────────────
+6. Продемонстрировать работу с
+интерфейсным типом: List<Reportable>
+reporters.
+
+→ Список хранит всё, что умеет делать
+  объявление. В него попали две квартиры.
+  Приведение к Advertizable работает,
+  потому что оба класса реализуют
+  интерфейс.
+
+Lab03Main.java  ·  24-26, 28-29
+  List<Advertizable> reports = new
+    ArrayList<>();
+  reports.add((Advertizable)
+    apartments[0]);
+  reports.add((Advertizable)
+    apartments[1]);
+  …
+  for (Advertizable item : reports) {
+    System.out.println(item
+    .generateReport());
+
+────────────────────────────────────
+Вариант 5. Иерархия «Учебные заведения»
+Базовый класс EducationalInstitution:
+name, address, studentsCount. Метод
+getRating().
+Подкласс School: teachersCount.
+Переопределение getRating().
+Подкласс University: facultiesCount.
+Переопределение getRating().
+
+→ В задании учебные заведения и рейтинг.
+  Здесь сохранена схема с двумя потомками,
+  но тема — квартиры, а метод считает
+  цену. Базовый класс не задаёт готовую
+  формулу.
+
+Apartment.java  ·  18
+  public abstract double
+    calculateFinalPrice();
+
+NewBuildingApartment.java  ·  13
+  return hasParking ? basePrice + 500000 :
+    basePrice;
+
+SecondaryApartment.java  ·  13
+  return needsRenovation ? basePrice * 0.9
+    : basePrice;
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• Общее → Apartment.
+• Парковка → 8 млн + 500 тыс. = 8,5 млн.
+• Ремонт → 5 млн × 0,9 = 4,5 млн.
+• Без ремонта → 12 млн.
+• Массив → 3 цены. Список → 2 объявления.
+• extends → наследую. implements → умею.

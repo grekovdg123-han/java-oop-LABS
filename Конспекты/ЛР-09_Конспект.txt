@@ -1,0 +1,193 @@
+ЛР 09 Потоки и общий склад
+На паре → LockComparison.java
+Вариант 5 → Lab09Main.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Создать класс BankAccount:
+- Поле balance (double).
+- Методы deposit(double amount) и
+  withdraw(double amount).
+- Метод getBalance().
+
+→ Для задания на паре запускаю
+  LockComparison. Счёт ремонта храню в
+  целых рублях. Вместо отдельных методов
+  плюс пополняет счёт, минус списывает.
+  Проверка запрещает минус на счёте.
+
+LockComparison.java  ·  15, 17-19
+  private int balance;
+  …
+  private void change(int amount) {
+    if (balance + amount >= 0) balance +=
+    amount;
+  }
+
+────────────────────────────────────
+2. Создать класс Client (Runnable):
+- Выполняет 1000 операций: случайное
+  пополнение или снятие.
+- Сумма операции: 1-100.
+- При снятии проверять, что баланс не
+  уходит в минус.
+
+→ Вместо класса Client передаю потоку
+  задачу в виде лямбды. Для каждого
+  заранее готовлю 1000 случайных сумм. Все
+  три способа получают одни платежи.
+
+LockComparison.java  ·  9-11, 55-56, 39-41
+  private static final int CLIENTS = 10;
+  private static final int OPERATIONS =
+    1000;
+  private static final int MAX_AMOUNT =
+    100;
+  …
+  int amount = random.nextInt(MAX_AMOUNT)
+    + 1;
+  row[i] = random.nextBoolean() ? amount :
+    -amount;
+  …
+  threads[i] = new Thread(() -> {
+    for (int amount : amounts) operation
+    .accept(amount);
+  });
+
+────────────────────────────────────
+3. Реализовать без синхронизации:
+- Запустить 10 потоков-клиентов.
+- Продемонстрировать некорректный итоговый
+  баланс (race condition).
+
+→ Запускаю 10 потоков. Два потока могут
+  прочитать один баланс и затереть
+  изменения друг друга. Это гонка данных.
+  Ошибка возможна не в каждом запуске.
+
+LockComparison.java  ·  36, 44-45, 62
+  Thread[] threads = new Thread[CLIENTS];
+  …
+  for (Thread thread : threads) thread
+    .start();
+  for (Thread thread : threads) thread
+    .join();
+  …
+  account.run("Без защиты", payments,
+    account::change);
+
+────────────────────────────────────
+4. Добавить синхронизацию:
+- Использовать synchronized для методов
+  deposit и withdraw.
+- Убедиться, что баланс сходится.
+
+→ synchronized пускает в метод по одному
+  потоку на этот объект. Проверка и
+  изменение баланса выполняются вместе.
+
+LockComparison.java  ·  21-23, 63
+  private synchronized void changeSync(int
+    amount) {
+    change(amount);
+  }
+  …
+  account.run("synchronized", payments,
+    account::changeSync);
+
+────────────────────────────────────
+5. Сравнить производительность:
+- Замерить время выполнения
+  синхронизированной версии.
+- Сравнить с несинхронизированной.
+
+→ Засекаю время до start и после join.
+  join ждёт окончания потока. Сравниваю
+  время и баланс. Быстрый запуск с
+  неверной суммой бесполезен.
+
+LockComparison.java  ·  43-46
+  long start = System.nanoTime();
+  for (Thread thread : threads) thread
+    .start();
+  for (Thread thread : threads) thread
+    .join();
+  System.out.printf(
+    "%s: %d руб., %.2f мс%n", name,
+    balance, (System.nanoTime() - start) /
+    1_000_000.0);
+
+────────────────────────────────────
+6. Реализовать альтернативу через
+ReentrantLock:
+- Сравнить по времени и читаемости.
+
+→ Явно захватываю блокировку. В finally
+  освобождаю её даже при ошибке. Для этого
+  примера synchronized короче. Время
+  смотрю в текущем запуске.
+
+LockComparison.java  ·  25-32, 64
+  private void changeLocked(int amount) {
+    lock.lock();
+    try {
+      change(amount);
+    } finally {
+      lock.unlock();
+    }
+  }
+  …
+  account.run("ReentrantLock", payments,
+    account::changeLocked);
+
+────────────────────────────────────
+Вариант 5. Склад
+Класс: Warehouse (stock)
+Операция: Добавление и удаление товара
+Потоки: 3 производителя, 3 потребителя
+Операций: 1000 каждый
+Особенность: Producer-Consumer
+
+→ Основной запуск — Lab09Main. Склад
+  хранит очередь заявок на квартиры. На
+  полном складе ждёт производитель, на
+  пустом — потребитель. wait освобождает
+  монитор. notifyAll будит ожидающих,
+  while снова проверяет условие.
+
+Lab09Main.java  ·  5-8
+  final int pairs = 3;
+  final int operations = 1000;
+  final int expected = pairs * operations;
+  Warehouse warehouse = new Warehouse(
+    100);
+
+Producer.java  ·  20
+  warehouse.add(new Apartment(id, "Дом " +
+    producerNumber + ", квартира " + i,
+    area));
+
+Consumer.java  ·  15
+  for (int i = 0; i < operations; i++)
+    warehouse.remove();
+
+Warehouse.java  ·  23-24, 28, 32-33, 36
+  while (stock.size() == capacity) wait();
+  stock.add(apartment);
+  …
+  notifyAll();
+  …
+  while (stock.isEmpty()) wait();
+  Apartment apartment = stock.remove();
+  …
+  notifyAll();
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• Lab09Main → 3 × 1000 в каждую сторону.
+• 3000 вошло, 3000 вышло, остаток 0.
+• Вместимость 100. Площади совпали.
+• WarehouseCheck → 60 проверок.
+• LockComparison → обе защиты дают 998335.
+• Без защиты итог может меняться.

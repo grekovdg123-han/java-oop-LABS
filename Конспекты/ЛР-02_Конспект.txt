@@ -1,0 +1,222 @@
+ЛР 02 Конструкторы и static
+Запуск → Lab02Constructors.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+Доработать класс Book из лабораторной
+работы №1.
+1. Добавить конструкторы:
+- без параметров (id=0, title="Без
+  названия", author="Неизвестен", year=0);
+- со всеми параметрами;
+- без id (id=0);
+- только с title и author.
+
+→ Конструктор задаёт начальные значения
+  при new. Есть четыре способа создать
+  квартиру. Без параметров, без id, по
+  адресу и площади, со всеми полями.
+
+Apartment.java  ·  14-16, 18-19, 22-23, 26
+  public Apartment() {
+    this(0, "Адрес не указан", 1, 1, 1,
+    ApartmentStatus.FREE);
+  }
+  …
+  public Apartment(String address, double
+    area, int rooms, double price,
+    ApartmentStatus status) {
+    this(0, address, area, rooms, price,
+    status);
+  …
+  public Apartment(String address, double
+    area) {
+    this(0, address, area, 1, 1,
+    ApartmentStatus.FREE);
+  …
+  public Apartment(long id, String
+    address, double area, int rooms,
+    double price, ApartmentStatus status)
+    {
+
+Lab02Constructors.java  ·  7
+  Apartment ap = new Apartment();
+
+────────────────────────────────────
+2. Организовать вызов одного конструктора
+из другого через this(...).
+
+→ this(...) передаёт данные другому
+  конструктору этой же квартиры. Так
+  проверка полей собрана в одном месте.
+  Второй объект не создаётся.
+
+Apartment.java  ·  22-24, 30-34
+  public Apartment(String address, double
+    area) {
+    this(0, address, area, 1, 1,
+    ApartmentStatus.FREE);
+  }
+  …
+  setAddress(address);
+  setArea(area);
+  setRooms(rooms);
+  setPrice(price);
+  this.status = status;
+
+────────────────────────────────────
+3. Добавить статическое поле counter и
+статический метод getCounter(),
+возвращающий количество созданных книг.
+
+→ static означает, что у всех квартир один
+  счётчик. Полный конструктор увеличивает
+  его один раз за вызов. Счётчик растёт до
+  проверки полей, поэтому учитывает и
+  неудачную попытку.
+
+Apartment.java  ·  5, 27, 38-40
+  private static int apartmentCounter = 0;
+  …
+  apartmentCounter++;
+  …
+  public static int getCounter() {
+    return apartmentCounter;
+  }
+
+────────────────────────────────────
+4. Добавить статический фабричный метод
+createBook(String title, String author,
+int year) с автоинкрементным id.
+
+→ Фабрика — метод класса, который создаёт
+  объект и возвращает его. Вызываю без
+  готовой квартиры. Если id не задан,
+  конструктор берёт номер из счётчика.
+
+Apartment.java  ·  42-44, 19, 28
+  public static Apartment createApartment(
+    String address, double area, int
+    rooms, double price, ApartmentStatus
+    status) {
+    return new Apartment(address, area,
+    rooms, price, status);
+  }
+  …
+  this(0, address, area, rooms, price,
+    status);
+  …
+  this.id = (id <= 0) ? apartmentCounter :
+    id;
+
+────────────────────────────────────
+5. Добавить перегруженный метод
+getDescription(boolean shortFormat).
+
+→ Перегрузка — одинаковое имя и разные
+  параметры. Вызов без параметра даёт
+  полный текст. С true тоже виден статус,
+  с false его нет.
+
+Apartment.java  ·  121-125, 128-133
+  public String getDescription() {
+    return "Квартира по адресу " + address
+    + ": " +
+      area + " м², " + rooms + " комн., "
+    +
+      getStatusMessage() +
+      ", цена " + price + " руб.";
+  …
+  public String getDescription(boolean
+    withStatus) {
+    if (withStatus) {
+      return getDescription();
+    }
+    return "Квартира по адресу " + address
+    + ": " +
+      area + " м², " + rooms +
+    " комн., цена " + price + " руб.";
+
+────────────────────────────────────
+Вариант 5 · Квартира из ЛР 1
+1. Добавить статическое поле-счётчик и
+метод getCounter().
+
+→ Общий для всех квартир счётчик доступен
+  через Apartment.getCounter(). В main его
+  не печатают.
+
+Apartment.java  ·  5, 38-40
+  private static int apartmentCounter = 0;
+  …
+  public static int getCounter() {
+    return apartmentCounter;
+  }
+
+────────────────────────────────────
+2. Реализовать не менее 3 конструкторов с
+вызовом через this(...).
+
+→ Три коротких конструктора ведут в один
+  полный. В main вызывается первый.
+
+Apartment.java  ·  15, 19, 23, 26
+  this(0, "Адрес не указан", 1, 1, 1,
+    ApartmentStatus.FREE);
+  …
+  this(0, address, area, rooms, price,
+    status);
+  …
+  this(0, address, area, 1, 1,
+    ApartmentStatus.FREE);
+  …
+  public Apartment(long id, String
+    address, double area, int rooms,
+    double price, ApartmentStatus status)
+    {
+
+Lab02Constructors.java  ·  7
+  Apartment ap = new Apartment();
+
+────────────────────────────────────
+3. Реализовать статический фабричный
+метод.
+
+→ createApartment передаёт параметры
+  конструктору без id. В main фабрика не
+  вызывается.
+
+Apartment.java  ·  42-43
+  public static Apartment createApartment(
+    String address, double area, int
+    rooms, double price, ApartmentStatus
+    status) {
+    return new Apartment(address, area,
+    rooms, price, status);
+
+────────────────────────────────────
+4. Реализовать не менее 2 перегруженных
+методов.
+
+→ У getDescription две версии. В main
+  показан вызов без аргументов. Перегрузка
+  с boolean объявлена в классе.
+
+Apartment.java  ·  121, 128
+  public String getDescription() {
+  …
+  public String getDescription(boolean
+    withStatus) {
+
+Lab02Constructors.java  ·  16
+  System.out.println(ap.getDescription());
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• new → вызов конструктора.
+• this(...) → другой конструктор.
+• this.id → поле текущего объекта.
+• static → общее для класса.
+• Фабрика → создаёт и возвращает объект.
+• В main одна квартира, счётчик равен 1.

@@ -1,0 +1,243 @@
+ЛР 06 Исключения и журнал
+Запуск → Lab06Main.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Создать checked-исключение
+BookNotFoundException:
+- Наследуется от Exception;
+- Конструктор с сообщением;
+- Конструктор с сообщением и причиной.
+
+→ Если квартиры нет, сообщаю об этом
+  вызывающему коду. Checked означает, что
+  нужно поймать ошибку или объявить
+  throws. cause хранит исходную причину.
+
+ApartmentNotFoundException.java  ·  3-5
+  public class ApartmentNotFoundException
+    extends Exception {
+    public ApartmentNotFoundException(
+    String message) { super(message); }
+    public ApartmentNotFoundException(
+    String message, Throwable cause) {
+    super(message, cause); }
+
+Lab06Main.java  ·  24-25
+    repository.findById(999);
+  } catch (ApartmentNotFoundException e) {
+
+────────────────────────────────────
+2. Создать unchecked-исключение
+InvalidBookDataException:
+- Наследуется от RuntimeException;
+- Конструктор с сообщением;
+- Конструктор с сообщением и причиной.
+
+→ Неверные данные — ошибка при создании
+  квартиры. Для RuntimeException
+  компилятор не требует catch. Ловлю её,
+  чтобы продолжить показ.
+
+InvalidApartmentDataException.java  ·  3-5
+  public class
+    InvalidApartmentDataException extends
+    RuntimeException {
+    public InvalidApartmentDataException(
+    String message) { super(message); }
+    public InvalidApartmentDataException(
+    String message, Throwable cause) {
+    super(message, cause); }
+
+Lab06Main.java  ·  33-35
+    new Apartment("пр. Мира, 10", -5, 2,
+    8_500_000);
+  } catch (InvalidApartmentDataException
+    e) {
+    log.error(
+    "Ошибка данных квартиры: {}", e
+    .getMessage());
+
+────────────────────────────────────
+3. Доработать Repository<Book>:
+- Метод findById(long id) выбрасывает
+  BookNotFoundException при отсутствии
+  книги;
+- Добавить логирование WARN при попытке
+  получить несуществующую книгу;
+- Метод save(T entity) логирует INFO при
+  успешном сохранении;
+- Метод delete(long id) логирует INFO при
+  успешном удалении.
+
+→ Сохраняю по id. Если поиск вернул null,
+  пишу предупреждение и бросаю исключение.
+  Успешные запись и удаление отмечаю
+  уровнем INFO.
+
+ApartmentRepository.java  ·  22-24, 29-32,
+39, 44
+  storage.put(id, apartment);
+  log.info(
+    "Квартира сохранена: id={}, адрес={},
+    площадь={} м²", id,
+    apartment.getAddress(), apartment
+    .getArea());
+  …
+  Apartment apartment = storage.get(id);
+  if (apartment == null) {
+    log.warn(
+    "Квартира с id={} не найдена", id);
+    throw new ApartmentNotFoundException(
+    "Квартира с id " + id +
+    " не найдена");
+  …
+  Apartment removed = storage.remove(id);
+  …
+  log.info("Квартира удалена: id={}", id);
+
+────────────────────────────────────
+4. Добавить валидацию в сеттеры Book:
+- title — не null и не пустой;
+- author — не null и не пустой;
+- year — > 0 и ≤ текущий год;
+- При нарушении — бросать
+  InvalidBookDataException с описанием
+  ошибки;
+- Логировать ERROR при попытке
+  создания/обновления с некорректными
+  данными.
+
+→ Сеттер проверяет значение до записи.
+  Адрес нужен непустой, площадь и цена
+  положительные, комнат от 1 до 10. При −5
+  м² создание прерывается. ERROR пишется в
+  main.
+
+Apartment.java  ·  30-33, 37
+  public void setArea(double area) {
+    if (!Double.isFinite(area) || area <=
+    0)
+      throw new
+    InvalidApartmentDataException(
+    "Площадь должна быть положительным
+    числом");
+    this.area = area;
+  …
+  if (rooms < 1 || rooms > 10)
+
+Lab06Main.java  ·  33-35
+    new Apartment("пр. Мира, 10", -5, 2,
+    8_500_000);
+  } catch (InvalidApartmentDataException
+    e) {
+    log.error(
+    "Ошибка данных квартиры: {}", e
+    .getMessage());
+
+────────────────────────────────────
+5. Подключить SLF4J + Logback:
+- Настроить логирование в файл и в
+  консоль;
+- Логировать успешные операции (INFO);
+- Логировать предупреждения (WARN);
+- Логировать ошибки (ERROR).
+
+→ SLF4J даёт команды для журнала. Logback
+  решает, куда отправить сообщения. Здесь
+  в консоль и файл lab06.log.
+
+pom.xml  ·  16, 21
+  <artifactId>slf4j-api</artifactId>
+  …
+  <artifactId>logback-classic</artifactId>
+
+logback.xml  ·  6, 10-12
+  <file>lab06.log</file>
+  …
+  <root level="DEBUG">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="FILE"/>
+
+────────────────────────────────────
+6. Написать код с try-catch-finally и
+try-with-resources:
+- Чтение/запись лога в файл;
+- Попытка загрузки книг из файла с
+  обработкой ошибок.
+
+→ После поиска finally срабатывает и при
+  ошибке. Записываю две квартиры, читаю
+  строки и заново создаю объекты. try с
+  ресурсами сам закрывает файл. Лог пишет
+  Logback, main читает данные квартир.
+
+Lab06Main.java  ·  25-28, 41-44, 61, 67,
+71-73, 75-76
+  } catch (ApartmentNotFoundException e) {
+    System.out.println(e.getMessage());
+  } finally {
+    System.out.println("Поиск завершён");
+  …
+    writeApartments(file, repository);
+    readApartments(file);
+  } catch (IOException e) {
+    log.error("Ошибка работы с файлом {}",
+    file, e);
+  …
+  try (BufferedReader reader = Files
+    .newBufferedReader(file,
+    StandardCharsets.UTF_8)) {
+  …
+  String[] fields = line.split(";", 5);
+  …
+  Apartment apartment = new Apartment(
+    fields[4], Double.parseDouble(
+    fields[1]),
+    Integer.parseInt(fields[2]), Double
+    .parseDouble(fields[3]));
+  apartment.setId(id);
+  …
+  } catch (NumberFormatException |
+    InvalidApartmentDataException e) {
+    log.error("Строка {} пропущена: {}",
+    number, e.getMessage());
+
+────────────────────────────────────
+Вариант 5. Иерархия «Пользователи»
+Сущность User: id, username, email,
+password, role
+Исключения:
+- UserNotFoundException (checked)
+- InvalidUserDataException (unchecked)
+Валидация: username не null/пустой, email
+содержит @, password длина ≥ 8
+
+→ У меня квартира вместо пользователя.
+  Проверяю адрес, площадь, комнаты и цену.
+  Для поиска и неверных данных есть два
+  разных исключения. Проверок почты и
+  пароля у квартиры нет.
+
+Apartment.java  ·  11-14
+  setAddress(address);
+  setArea(area);
+  setRooms(rooms);
+  setPrice(price);
+
+ApartmentRepository.java  ·  30-32
+  if (apartment == null) {
+    log.warn(
+    "Квартира с id={} не найдена", id);
+    throw new ApartmentNotFoundException(
+    "Квартира с id " + id +
+    " не найдена");
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• id 999 → WARN → поиск завершён.
+• −5 м² → ERROR → работа продолжается.
+• lab06.log → события.
+• target/lab06-apartments.txt → 2
+  квартиры.

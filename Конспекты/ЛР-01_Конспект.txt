@@ -1,0 +1,177 @@
+ЛР 01 Первый класс и объект
+Запуск → Lab01FirstClass.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Создать проект в NetBeans:
+- File → New Project → Java → Java
+  Application → Next;
+- имя проекта: lab01-first-class→ Finish;
+- структура проекта (слева): scr - папка с
+  исходными файлами; lib - библиотеки
+  проекта; build - откомпилированные
+  файлы;
+- в папке scr файл Main.java - основной
+  файл проекта.
+
+→ Проект объединяет файлы программы. Здесь
+  Maven и Java 21. Код лежит в
+  src/main/java. Начинаю с main — это
+  точка входа.
+
+pom.xml  ·  5, 10
+  <artifactId>oop-lab01</artifactId>
+  …
+  <maven.compiler.release>21</maven
+    .compiler.release>
+
+Lab01FirstClass.java  ·  5
+  public static void main(String[] args) {
+
+────────────────────────────────────
+2. Инициализировать Git-репозиторий:
+git init
+git add .
+git commit -m "Initial commit: lab01
+setup"
+
+→ Git хранит историю. init создаёт
+  репозиторий, add выбирает файлы, commit
+  сохраняет версию. Это команды терминала.
+  В папке уже есть копия проекта,
+  повторять init не нужно.
+
+────────────────────────────────────
+3. Создать класс Book со следующими
+полями:
+- id (long) — уникальный идентификатор;
+- title (String) — название;
+- author (String) — автор;
+- year (int) — год издания.
+Все поля — private. Для каждого поля
+реализовать getter и setter с валидацией:
+- title не может быть null или пустым;
+- author не может быть null или пустым;
+- year должен быть в диапазоне от 0 до
+  текущего года.
+
+→ Класс описывает, что есть у квартиры.
+  private закрывает прямой доступ. Геттер
+  читает поле, сеттер проверяет и меняет.
+  Так работает инкапсуляция.
+
+Apartment.java  ·  3-9, 34-36, 56-61
+  public class Apartment{
+    private long id;
+    private String address;
+    private double area;
+    private int rooms;
+    private double price;
+    private ApartmentStatus status;
+  …
+  public double getArea(){
+    return area;
+  }
+  …
+  public void setArea(double area){
+    if (area <= 0){
+      throw new IllegalArgumentException(
+    "Цена не может быть отрицательной");
+    }
+    this.area=area;
+  }
+
+────────────────────────────────────
+4. Добавить метод getDescription(),
+возвращающий строку вида:
+"Война и мир" — Толстой Л.Н. (1869)
+
+→ Метод собирает данные одной квартиры в
+  строку. return отдаёт её вызывающему
+  коду. Статус словами получаю через
+  getStatusMessage.
+
+Apartment.java  ·  82-86
+  public String getDescription() {
+    return "Квартира по адресу " + address
+    + ": " +
+      area + " м², " + rooms + " комн., "
+    +
+      getStatusMessage() +  // ←
+    используем метод!
+      ", цена " + price + " руб.";
+
+Lab01FirstClass.java  ·  16
+  System.out.println(ap.getDescription());
+
+────────────────────────────────────
+5. В классе Main создать 3 объекта Book,
+заполнить их и вывести описания.
+
+→ new создаёт отдельную квартиру. Через ap
+  вызываю её сеттеры. В текущем main
+  создан и выведен только один объект. По
+  условию нужно три.
+
+Lab01FirstClass.java  ·  7, 9-14, 16
+  Apartment ap = new Apartment();
+  …
+  ap.setId(1);
+  ap.setAddress("ул. Ленина, д. 1");
+  ap.setArea(65.5);
+  ap.setRooms(2);
+  ap.setPrice(8500000);
+  ap.setStatus(ApartmentStatus.FREE);
+  …
+  System.out.println(ap.getDescription());
+
+────────────────────────────────────
+Вариант 5. Класс «Квартира»
+Поля: id (long), address (String), area
+(double), rooms (int), price (double).
+Валидация: address не пусто; area > 0;
+rooms от 1 до 10; price > 0.
+Формат: «Квартира по адресу ул. Ленина, д.
+1: 65.5 м², 2 комн., цена 8500000.00
+руб.».
+
+→ У квартиры пять основных полей.
+  Дополнительно храню статус из списка
+  enum. Адрес не должен быть пустым,
+  площадь и цена больше нуля. Комнат от 1
+  до 10. В setArea проверяется площадь,
+  хотя в ошибке написано про цену.
+
+Apartment.java  ·  51, 57, 63, 69
+  if (address == null || address.isEmpty(
+    )){
+  …
+  if (area <= 0){
+  …
+  if(rooms < 1 || rooms >10){
+  …
+  if(price <= 0){
+
+ApartmentStatus.java  ·  3-6
+  public enum ApartmentStatus {
+    FREE,      // свободна
+    SOLD,      // продана
+    RENTED     // сдана в аренду
+
+Apartment.java  ·  13-15
+  switch (status) {
+    case FREE:
+      return
+    "Свободна — доступна для покупки";
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• Apartment → описание квартиры.
+• ap → конкретная квартира.
+• set → проверить и записать. get →
+  прочесть.
+• FREE → свободна. SOLD → продана.
+• RENTED → сдана.
+• На экране одна квартира, 65,5 м²,
+• 2 комнаты, 8,5 млн руб.

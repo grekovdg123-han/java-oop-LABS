@@ -1,0 +1,204 @@
+ЛР 10 Загрузка файлов в несколько потоков
+Запуск → Lab10Main.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Подготовить 5 CSV-файлов с книгами:
+- Каждый файл содержит ~10 000 строк.
+- Поля:
+  id,title,author,year,isbn,publisher.
+
+→ В пункте на паре 5 файлов. Для варианта
+  5 беру 8 CSV по 3000 квартир. В каждом
+  есть статус из ЛР 1.
+
+apartments1.csv  ·  1-2
+  id,address,area,rooms,price,status
+  1,"ул. Учебная, д. 1, кв. 1",45.0,2,
+    3000500,FREE
+
+Lab10Main.java  ·  11, 15-16
+  private static final int FILE_COUNT = 8;
+  …
+  for (int i = 1; i <= FILE_COUNT; i++)
+    files.add(Path.of("src", "main",
+    "resources", "lab10", "apartments" + i
+    + ".csv"));
+
+────────────────────────────────────
+2. Создать задачу загрузки
+(Callable<List<Book>>):
+- Чтение CSV-файла.
+- Парсинг и создание объектов Book.
+- Возврат списка книг.
+
+→ Один файл — одна задача Callable. Метод
+  call читает строки, разбирает поля,
+  создаёт квартиры и возвращает список.
+
+ApartmentLoader.java  ·  15, 23, 33, 44,
+51
+  public class ApartmentLoader implements
+    Callable<List<ApartmentRecord>> {
+  …
+  public List<ApartmentRecord> call()
+    throws IOException {
+  …
+  List<String> fields = CsvParser
+    .parseLine(line);
+  …
+  apartments.add(new ApartmentRecord(id,
+    address, area, rooms, price, status));
+  …
+  return apartments;
+
+────────────────────────────────────
+3. Создать ExecutorService с фиксированным
+пулом из 4 потоков.
+
+→ Пул — группа готовых потоков. Четыре
+  работают одновременно, остальные задачи
+  ждут свободного потока.
+
+ParallelLoader.java  ·  17, 22
+  static final int THREADS = 4;
+  …
+  ExecutorService executor = Executors
+    .newFixedThreadPool(THREADS);
+
+────────────────────────────────────
+4. Загрузить все файлы параллельно:
+- Каждый файл загружается в отдельном
+  Callable.
+- Результаты собираются через
+  Future.get().
+
+→ Сначала отправляю все задачи. submit
+  возвращает Future — доступ к будущему
+  результату. Затем get забирает списки в
+  порядке отправки. В конце закрываю пул.
+
+ParallelLoader.java  ·  25, 29, 40-41
+  for (Path file : files) futures.add(
+    executor.submit(new ApartmentLoader(
+    file)));
+  …
+  apartments.addAll(futures.get(i).get(
+    TIMEOUT_SECONDS, TimeUnit.SECONDS));
+  …
+  } finally {
+    executor.shutdownNow();
+
+────────────────────────────────────
+5. Объединить списки и удалить дубликаты
+по ISBN.
+
+→ Объединяю списки через addAll. Ключ
+  квартиры — id. putIfAbsent оставляет
+  первую запись по каждому номеру.
+  LinkedHashMap сохраняет порядок.
+
+ParallelLoader.java  ·  29
+  apartments.addAll(futures.get(i).get(
+    TIMEOUT_SECONDS, TimeUnit.SECONDS));
+
+Lab10Main.java  ·  30-31
+  Map<Long, ApartmentRecord> unique = new
+    LinkedHashMap<>();
+  for (ApartmentRecord a : parallel)
+    unique.putIfAbsent(a.id(), a);
+
+────────────────────────────────────
+6. Сравнить время последовательной и
+параллельной загрузки.
+
+→ По очереди вызываю call напрямую. Для
+  пула отправляю задачи через submit.
+  Сравниваю время в миллисекундах и
+  содержимое списков. Ускорение зависит от
+  запуска.
+
+SequentialLoader.java  ·  11
+  for (Path file : files) apartments
+    .addAll(new ApartmentLoader(file)
+    .call());
+
+Lab10Main.java  ·  18-20, 22-24, 26
+  long start = System.nanoTime();
+  List<ApartmentRecord> sequential = new
+    SequentialLoader().loadFiles(files);
+  double sequentialMs = (System.nanoTime()
+    - start) / 1_000_000.0;
+  …
+  start = System.nanoTime();
+  List<ApartmentRecord> parallel = new
+    ParallelLoader().loadFiles(files);
+  double parallelMs = (System.nanoTime() -
+    start) / 1_000_000.0;
+  …
+  if (!sequential.equals(parallel))
+
+────────────────────────────────────
+7. Реализовать таймаут для Future.get():
+- Если файл загружается дольше 30 секунд,
+  отменять задачу.
+- Логировать ошибку.
+
+→ Вариант 5 задаёт 15 секунд вместо 30.
+  Это время ожидания одного get. Если оно
+  истекло, прошу прервать задачу, пишу
+  ошибку и прекращаю загрузку.
+
+ParallelLoader.java  ·  18, 29-33
+  private static final int TIMEOUT_SECONDS
+    = 15;
+  …
+    apartments.addAll(futures.get(i).get(
+    TIMEOUT_SECONDS, TimeUnit.SECONDS));
+  } catch (TimeoutException e) {
+    futures.get(i).cancel(true);
+    log.error(
+    "Таймаут {} секунд при чтении {}",
+    TIMEOUT_SECONDS, files.get(i));
+    throw new IOException(
+    "Истёк таймаут для " + files.get(i),
+    e);
+
+────────────────────────────────────
+Вариант 5. Пользователи (8 файлов, 4
+потока)
+Файлы: 8 CSV с пользователями (~3 000
+строк каждый)
+Потоки: 4
+Таймаут: 15 секунд
+Особенность: Фильтрация активных
+пользователей
+
+→ Активным пользователям в моей теме
+  соответствуют свободные квартиры.
+  Отбираю FREE уже после удаления
+  повторов. SOLD и RENTED пропускаю.
+
+ApartmentStatus.java  ·  4-6
+  FREE,      // свободна
+  SOLD,      // продана
+  RENTED     // сдана в аренду
+
+ApartmentLoader.java  ·  40
+  ApartmentStatus status = ApartmentStatus
+    .valueOf(fields.get(5));
+
+Lab10Main.java  ·  32-33
+  List<ApartmentRecord> free = unique
+    .values().stream()
+    .filter(a -> a.status() ==
+    ApartmentStatus.FREE).toList();
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• 8 файлов → 4 потока → 24 000 квартир.
+• Списки совпали. Повторов 0.
+• Свободны 8000. Фильтр по статусу.
+• Callable → задача. Future → результат.
+• get → ждать до 15 с. cancel → отмена.

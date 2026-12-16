@@ -1,0 +1,151 @@
+ЛР 05 Обобщения и дерево поиска
+Запуск → Lab05Main.java
+После имени файла — номера строк.
+Задание на паре
+
+────────────────────────────────────
+1. Реализовать обобщённый класс Pair<A, B>
+с полями first и second, конструктором и
+getter'ами.
+
+→ Два значения в одном объекте. A и B
+  обозначают типы. Конструктор кладёт
+  площади в поля, геттеры возвращают их.
+
+Pair.java  ·  5-6, 8-11, 13-14
+  private final A first;
+  private final B second;
+  …
+  public Pair(A first, B second) {
+    this.first = first;
+    this.second = second;
+  }
+  …
+  public A getFirst() { return first; }
+  public B getSecond() { return second; }
+
+Lab05Main.java  ·  18
+  Pair<Double, Double> areas = new Pair<>(
+    first.area(), second.area());
+
+────────────────────────────────────
+2. Реализовать обобщённый метод swap,
+меняющий местами два элемента в массиве
+любого типа.
+
+→ Меняю местами две квартиры. Сначала
+  запоминаю первую, иначе затру её второй.
+  T — тип элемента массива.
+
+Lab05Main.java  ·  6-10, 23
+  public static <T> void swap(T[] array,
+    int i, int j) {
+    T value = array[i];
+    array[i] = array[j];
+    array[j] = value;
+  }
+  …
+  swap(apartments, 0, 1);
+
+────────────────────────────────────
+3. Переписать Pair так, чтобы поля
+допускали только наследников Comparable.
+Реализовать метод min() и max().
+
+→ Теперь ограничиваю типы в Pair. A умеет
+  сравнивать, B совместим с A. compareTo
+  даёт минус, ноль или плюс. При равенстве
+  беру первое значение.
+
+Pair.java  ·  4, 16-18, 20-22
+  public class Pair<A extends Comparable<
+    A>, B extends A> {
+  …
+  public A min() {
+    return first.compareTo(second) <= 0 ?
+    first : second;
+  }
+  …
+  public A max() {
+    return first.compareTo(second) >= 0 ?
+    first : second;
+  }
+
+Lab05Main.java  ·  20-21
+  System.out.println("Минимум: " + areas
+    .min());
+  System.out.println("Максимум: " + areas
+    .max());
+
+────────────────────────────────────
+4. Создать Repository<T> — минималистичное
+хранилище с методами save(T),
+findById(long), delete(long), findAll().
+
+→ Хранилище само выдаёт номер. По нему ищу
+  и удаляю квартиру. findAll отдаёт копию
+  списка в порядке добавления.
+
+Repository.java  ·  9-10, 14-16, 19-21
+  private final Map<Long, T> storage = new
+    LinkedHashMap<>();
+  private long nextId = 1;
+  …
+  long id = nextId++;
+  storage.put(id, entity);
+  return id;
+  …
+  public T findById(long id) { return
+    storage.get(id); }
+  public boolean delete(long id) { return
+    storage.remove(id) != null; }
+  public List<T> findAll() { return new
+    ArrayList<>(storage.values()); }
+
+Lab05Main.java  ·  26-27
+  Repository<Apartment> repository = new
+    Repository<>();
+  long id = repository.save(first);
+
+────────────────────────────────────
+Вариант 5. TreeMap<K extends
+Comparable<K>, V> — упрощённое дерево
+поиска.
+
+→ Своё дерево. Ключ — площадь, значение —
+  квартира. Корень 65,5. Слева 45, справа
+  80. При равном ключе меняю значение.
+  Обход слева направо даёт порядок по
+  площади.
+
+TreeMap.java  ·  32-35, 68-70, 83-85
+  int comparison = key.compareTo(current
+    .key);
+  if (comparison == 0) {
+    current.value = value;
+    return;
+  …
+  int comparison = key.compareTo(current
+    .key);
+  if (comparison == 0) return current;
+  current = comparison < 0 ? current.left
+    : current.right;
+  …
+  collectKeys(node.left, result);
+  result.add(node.key);
+  collectKeys(node.right, result);
+
+Lab05Main.java  ·  34-37
+  TreeMap<Double, Apartment> byArea = new
+    TreeMap<>();
+  byArea.put(second.area(), second);
+  byArea.put(first.area(), first);
+  byArea.put(third.area(), third);
+
+════════════════════════════════════
+БЫСТРО ВСПОМНИТЬ
+• Pair → две площади, min 45, max 65,5.
+• swap → меняю квартиры местами.
+• Repository → поиск по номеру.
+• TreeMap → 45 → 65,5 → 80.
+• Одинаковая площадь → замена.
