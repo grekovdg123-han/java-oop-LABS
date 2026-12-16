@@ -33,21 +33,35 @@ public class ApartmentCsvService {
             if (!HEADER.equals(reader.readLine())) throw new IOException("Неверный заголовок CSV");
             String line;
             while ((line = reader.readLine()) != null) {
-                result.total++;
-                try {
-                    ApartmentCsv apartment = parseApartment(line);
-                    if (!ids.add(apartment.id())) {
-                        result.duplicates++;
-                        continue;
-                    }
-                    result.apartments.add(apartment);
-                } catch (IllegalArgumentException e) {
-                    result.invalid++;
-                    System.out.println("Пропущена строка " + result.total + ": " + e.getMessage());
-                }
+                processLine(line, result, ids);
             }
         }
         return result;
+    }
+
+    /** Второй способ читает весь файл в память и сохраняет порядок строк. */
+    public Result readWithStream(Path file) throws IOException {
+        List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+        if (lines.isEmpty() || !HEADER.equals(lines.get(0))) throw new IOException("Неверный заголовок CSV");
+        Result result = new Result();
+        Set<Long> ids = new HashSet<>();
+        lines.stream().skip(1).forEachOrdered(line -> processLine(line, result, ids));
+        return result;
+    }
+
+    private void processLine(String line, Result result, Set<Long> ids) {
+        result.total++;
+        try {
+            ApartmentCsv apartment = parseApartment(line);
+            if (ids.add(apartment.id())) {
+                result.apartments.add(apartment);
+            } else {
+                result.duplicates++;
+            }
+        } catch (IllegalArgumentException e) {
+            result.invalid++;
+            System.out.println("Пропущена строка " + result.total + ": " + e.getMessage());
+        }
     }
 
     private ApartmentCsv parseApartment(String line) {

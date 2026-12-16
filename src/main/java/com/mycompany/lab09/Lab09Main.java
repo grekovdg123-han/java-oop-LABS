@@ -2,13 +2,15 @@ package com.mycompany.lab09;
 
 public class Lab09Main {
     public static void main(String[] args) throws InterruptedException {
+        final int pairs = 3;
         final int operations = 1000;
+        final int expected = pairs * operations;
         Warehouse warehouse = new Warehouse(100);
-        Thread[] threads = new Thread[6];
-        for (int i = 0; i < 3; i++) {
+        Thread[] threads = new Thread[2 * pairs];
+        for (int i = 0; i < pairs; i++) {
             threads[i] = new Thread(new Producer(warehouse, i + 1, operations),
                 "Производитель-" + (i + 1));
-            threads[i + 3] = new Thread(new Consumer(warehouse, operations),
+            threads[i + pairs] = new Thread(new Consumer(warehouse, operations),
                 "Потребитель-" + (i + 1));
         }
 
@@ -25,7 +27,7 @@ public class Lab09Main {
         System.out.println("Максимум на складе: " + warehouse.getMaxStock());
         System.out.printf("Время: %.2f мс%n", milliseconds);
 
-        if (warehouse.getProduced() != 3000 || warehouse.getConsumed() != 3000
+        if (warehouse.getProduced() != expected || warehouse.getConsumed() != expected
                 || warehouse.getStock() != 0 || warehouse.getMaxStock() > warehouse.getCapacity()
                 || warehouse.getProducedArea() != warehouse.getConsumedArea()) {
             throw new IllegalStateException("Нарушена согласованность склада квартир");

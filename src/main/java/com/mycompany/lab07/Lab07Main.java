@@ -1,7 +1,6 @@
 package com.mycompany.lab07;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -11,6 +10,7 @@ public class Lab07Main {
         Path output = Path.of("target", "apartments_clean.csv");
         Files.createDirectories(output.getParent());
         ApartmentCsvService service = new ApartmentCsvService();
+        System.out.println("BufferedReader");
         ApartmentCsvService.Result result = service.read(input);
         service.writeClean(output, result.getApartments());
 
@@ -23,7 +23,14 @@ public class Lab07Main {
             .filter(apartment -> apartment.area() > 50).count());
         System.out.println("Результат: " + output);
 
-        long lines = Files.readAllLines(input, StandardCharsets.UTF_8).stream().skip(1).count();
-        System.out.println("Строк через Files.readAllLines() + Stream API: " + lines);
+        System.out.println("Files.readAllLines + Stream API");
+        ApartmentCsvService.Result stream = service.readWithStream(input);
+        if (!result.getApartments().equals(stream.getApartments())
+                || result.getTotal() != stream.getTotal()
+                || result.getInvalid() != stream.getInvalid()
+                || result.getDuplicates() != stream.getDuplicates()) {
+            throw new IllegalStateException("Два способа чтения дали разные результаты");
+        }
+        System.out.println("Списки квартир и статистика совпадают");
     }
 }

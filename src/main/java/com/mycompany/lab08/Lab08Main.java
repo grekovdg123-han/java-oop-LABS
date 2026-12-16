@@ -39,17 +39,23 @@ public class Lab08Main {
 
         if (fromJson.size() != apartments.size() || fromXml.getApartments().size() != apartments.size())
             throw new IllegalStateException("Число квартир после чтения не совпадает");
+        if (fromJson.stream().anyMatch(a -> a.getInternalNote() != null)
+                || fromXml.getApartments().stream().anyMatch(a -> a.getInternalNote() != null))
+            throw new IllegalStateException("Служебное поле попало в выгрузку");
         System.out.println("=== JSON И XML: КВАРТИРЫ ===");
         System.out.println("Прочитано из CSV: " + apartments.size());
         System.out.println("Прочитано из JSON: " + fromJson.size());
         System.out.println("Прочитано из XML: " + fromXml.getApartments().size());
         System.out.println("Площадь > 50 м²: " + fromJson.stream()
             .filter(apartment -> apartment.getArea() > 50).count());
+        System.out.println("Служебная заметка исключена из JSON и XML");
         System.out.println("Файлы: " + json + ", " + xml);
     }
 
     private static Apartment toApartment(ApartmentCsv source) {
-        return new Apartment(source.id(), source.address(), source.area(), source.rooms(),
-            source.price(), LocalDate.of(2026, 12, 7));
+        Apartment apartment = new Apartment(source.id(), source.address(), source.area(), source.rooms(),
+            source.price(), LocalDate.now());
+        apartment.setInternalNote("Для внутренней проверки");
+        return apartment;
     }
 }

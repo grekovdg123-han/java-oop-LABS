@@ -1,6 +1,7 @@
 package com.mycompany.lab05;
 
-public class Pair<A extends Comparable<A>, B extends Comparable<B>> {
+/** Второй элемент совместим с первым, поэтому их можно сравнить. */
+public class Pair<A extends Comparable<A>, B extends A> {
     private final A first;
     private final B second;
 
@@ -12,11 +13,11 @@ public class Pair<A extends Comparable<A>, B extends Comparable<B>> {
     public A getFirst() { return first; }
     public B getSecond() { return second; }
 
-    public static <T extends Comparable<T>> T min(T first, T second) {
+    public A min() {
         return first.compareTo(second) <= 0 ? first : second;
     }
 
-    public static <T extends Comparable<T>> T max(T first, T second) {
+    public A max() {
         return first.compareTo(second) >= 0 ? first : second;
     }
 }

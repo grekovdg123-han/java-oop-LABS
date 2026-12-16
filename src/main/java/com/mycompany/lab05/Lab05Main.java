@@ -17,8 +17,8 @@ public class Lab05Main {
         System.out.println("=== ОБОБЩЁННЫЕ ТИПЫ И МЕТОД ===");
         Pair<Double, Double> areas = new Pair<>(first.area(), second.area());
         System.out.println("Площади: " + areas.getFirst() + " и " + areas.getSecond());
-        System.out.println("Минимум: " + Pair.min(areas.getFirst(), areas.getSecond()));
-        System.out.println("Максимум: " + Pair.max(areas.getFirst(), areas.getSecond()));
+        System.out.println("Минимум: " + areas.min());
+        System.out.println("Максимум: " + areas.max());
         Apartment[] apartments = {first, second};
         swap(apartments, 0, 1);
         System.out.println("После обмена: " + Arrays.toString(apartments));
@@ -32,8 +32,8 @@ public class Lab05Main {
         System.out.println("Удалено: " + repository.delete(id));
 
         TreeMap<Double, Apartment> byArea = new TreeMap<>();
-        byArea.put(first.area(), first);
         byArea.put(second.area(), second);
+        byArea.put(first.area(), first);
         byArea.put(third.area(), third);
         System.out.println("\n=== ДЕРЕВО ПО ПЛОЩАДИ ===");
         System.out.println("Площади по возрастанию: " + byArea.keys());
